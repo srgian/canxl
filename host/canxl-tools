@@ -1,0 +1,198 @@
+#!/bin/bash
+# canxl-tools - one entry point for every host-side tool of the project.
+#
+#   host/canxl-tools tui                 Textual TUI (dashboard, sender, packets, DLT, latency)
+#   host/canxl-tools send|gen|listen|shell-bus|bridge ... virtual CAN bus client (canxl_client.py)
+#   host/canxl-tools e2e [--burst N]     end-to-end test (11 checks)
+#   host/canxl-tools bench [--md f]      real-time latency benchmark
+#   host/canxl-tools capture [termshark|tshark] [args]   live view of the VM network (pcap from QEMU)
+#   host/canxl-tools dlt-viewer          COVESA dlt-viewer connected to QNX (TCP 3490)
+#   host/canxl-tools dlt-receive         dlt-receive (dlt-tools) from QNX, text output
+#   host/canxl-tools lab up|down|status|logs   QNX VM + tools in one container (Docker Desktop / no root)
+#   host/canxl-tools ssh [cmd]           ssh into QNX
+#   host/canxl-tools shell               shell in the tools container
+#
+# Tools that are not installed natively (textual, tshark/termshark, dlt-viewer)
+# run in the canxl-host docker image (docker/build.sh); set CANXL_DOCKER=1 to always
+# use the container, CANXL_DOCKER=0 to never use it.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$HERE/.." && pwd)
+QNX=${CANXL_QNX:-192.168.122.50}
+PCAP=${CANXL_PCAP:-$ROOT/image/vm/output/canxl.pcap}
+IMAGE=${CANXL_IMAGE:-canxl-host:latest}
+LUA=$ROOT/tools/wireshark/canxl.lua
+export CANXL_QNX=$QNX CANXL_PCAP=$PCAP
+
+in_container() { [ -f /etc/canxl-container ]; }
+
+need() { # need <command|python-module:...>... -> 0 if all available natively
+    for dep in "$@"; do
+        case "$dep" in
+        py:*) python3 -c "import ${dep#py:}" 2>/dev/null || return 1 ;;
+        *) command -v "$dep" >/dev/null || return 1 ;;
+        esac
+    done
+}
+
+LAB=canxl-lab
+
+lab_running() { docker inspect -f '{{.State.Running}}' "$LAB" 2>/dev/null | grep -q true; }
+
+docker_desktop() { docker info --format '{{.OperatingSystem}}' 2>/dev/null | grep -qi 'docker desktop'; }
+
+gui_args() {
+    if [ -d /mnt/wslg ]; then  # WSL2: WSLg X11/Wayland sockets
+        echo -v /mnt/wslg:/mnt/wslg -v /mnt/wslg/.X11-unix:/tmp/.X11-unix \
+             -e DISPLAY="${DISPLAY:-:0}" -e WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}" \
+             -e XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir -e PULSE_SERVER=/mnt/wslg/PulseServer
+    elif [ -n "${DISPLAY:-}" ] && [ -d /tmp/.X11-unix ]; then
+        echo -v /tmp/.X11-unix:/tmp/.X11-unix -e DISPLAY="$DISPLAY"
+    fi
+}
+
+ensure_image() {
+    command -v docker >/dev/null && docker info >/dev/null 2>&1 || {
+        echo "canxl-tools: docker is not available (see docs/SETUP.md)" >&2
+        exit 1
+    }
+    docker image inspect "$IMAGE" >/dev/null 2>&1 || {
+        echo "canxl-tools: building $IMAGE (first run, a few minutes) ..." >&2
+        "$ROOT/docker/build.sh" >&2
+    }
+}
+
+lab() {
+    local sub=${1:-status}
+    case "$sub" in
+    up|start)
+        ensure_image
+        if lab_running; then echo "canxl-lab already running"; exit 0; fi
+        if [ -f "$ROOT/image/vm/output/qemu.pid" ] && kill -0 "$(cat "$ROOT/image/vm/output/qemu.pid")" 2>/dev/null; then
+            echo "the host VM is running (make run) - stop it first: make stop" >&2
+            exit 1
+        fi
+        docker rm -f "$LAB" >/dev/null 2>&1 || true
+        local kvm=()
+        [ -e /dev/kvm ] && kvm=(--device /dev/kvm)
+        # shellcheck disable=SC2046
+        docker run -d --name "$LAB" --hostname canxl-lab "${kvm[@]}" --device /dev/net/tun --cap-add NET_ADMIN \
+            -e CANXL_ROOT="$ROOT" -e CANXL_UID="$(id -u)" -e CANXL_GID="$(id -g)" -e CANXL_QNX -e CANXL_PCAP \
+            -e TERM -e COLORTERM -e QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}" $(gui_args) \
+            -v "$ROOT:$ROOT" -w "$ROOT" "$IMAGE" canxl-lab >/dev/null
+        echo -n "canxl-lab: QNX booting in the container "
+        for _ in $(seq 1 90); do
+            if docker exec "$LAB" canxl-entrypoint "$ROOT/host/canxl-tools" ssh -o ConnectTimeout=2 true \
+                    >/dev/null 2>&1; then
+                echo " up"
+                docker exec "$LAB" canxl-entrypoint "$ROOT/host/canxl-tools" ssh \
+                    'uname -a; pidin -f anpl | grep -E "dlt-lite|dev-canxl|can-consumer"' || true
+                echo "now: host/canxl-tools tui | e2e | bench | capture | dlt-viewer"
+                exit 0
+            fi
+            lab_running || { echo " container exited:"; docker logs "$LAB" | tail -20; exit 1; }
+            echo -n .
+            sleep 1
+        done
+        echo " timeout - see image/vm/output/qemu.out"; exit 1 ;;
+    down|stop)
+        docker rm -f "$LAB" >/dev/null 2>&1 && echo "canxl-lab stopped" ;;
+    status)
+        if lab_running; then echo "canxl-lab running"; else echo "canxl-lab not running"; fi ;;
+    logs)
+        tail -n 50 -f "$ROOT/image/vm/output/qemu.out" ;;
+    *)
+        echo "usage: canxl-tools lab up|down|status|logs" >&2; exit 1 ;;
+    esac
+}
+
+run_in_docker() {
+    command -v docker >/dev/null && docker info >/dev/null 2>&1 || {
+        echo "canxl-tools: '$1' needs tools that are not installed here, and docker is not available." >&2
+        echo "  install natively (see docs/SETUP.md) or enable docker and run: docker/build.sh" >&2
+        exit 1
+    }
+    ensure_image
+    local tty=()
+    [ -t 0 ] && [ -t 1 ] && tty=(-it)
+    if lab_running; then  # QNX runs inside the lab container: join its network
+        exec docker exec "${tty[@]}" -e TERM -e COLORTERM -w "$ROOT" "$LAB" canxl-entrypoint "$ROOT/host/canxl-tools" "$@"
+    fi
+    if docker_desktop; then
+        echo "canxl-tools: with Docker Desktop, containers cannot reach the host's virbr0/QNX VM." >&2
+        echo "  start the lab (QNX + tools in one container):  make stop; host/canxl-tools lab up" >&2
+        exit 1
+    fi
+    # shellcheck disable=SC2046
+    exec docker run --rm "${tty[@]}" --network host --name "canxl-tools-$$" \
+        -e CANXL_UID="$(id -u)" -e CANXL_GID="$(id -g)" -e CANXL_QNX -e CANXL_PCAP -e TERM -e COLORTERM \
+        -e QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}" \
+        $(gui_args) -v "$ROOT:$ROOT" -w "$ROOT" "$IMAGE" "$ROOT/host/canxl-tools" "$@"
+}
+
+# dispatch: run natively when possible, else inside the container
+maybe_docker() { # maybe_docker <deps...> -- <args...>
+    local deps=()
+    while [ "$1" != -- ]; do deps+=("$1"); shift; done
+    shift
+    if in_container || [ "${CANXL_DOCKER:-}" = 0 ]; then return 0; fi
+    if [ "${CANXL_DOCKER:-}" = 1 ] || ! need "${deps[@]}"; then run_in_docker "$@"; fi
+}
+
+cmd=${1:-help}
+[ $# -gt 0 ] && shift
+
+# QNX running in the lab container is only reachable from inside it
+if ! in_container && [ "$cmd" != lab ] && [ "$cmd" != help ] && command -v docker >/dev/null && lab_running; then
+    run_in_docker "$cmd" "$@"
+fi
+
+case "$cmd" in
+tui)
+    maybe_docker py:textual -- tui "$@"
+    exec python3 "$HERE/canxl_tui.py" --qnx "$QNX" --pcap "$PCAP" "$@" ;;
+send|gen|listen|shell-bus|bridge)
+    [ "$cmd" = shell-bus ] && cmd=shell
+    exec python3 "$HERE/canxl_client.py" --qnx "$QNX" "$cmd" "$@" ;;
+e2e)
+    exec python3 "$HERE/e2e_test.py" --qnx "$QNX" "$@" ;;
+bench)
+    exec python3 "$HERE/latency_bench.py" --qnx "$QNX" "$@" ;;
+capture)
+    tool=${1:-termshark}
+    [ $# -gt 0 ] && shift
+    maybe_docker "$tool" -- capture "$tool" "$@"
+    [ -f "$PCAP" ] || { echo "no capture at $PCAP - boot the VM with 'make run' (QEMU writes it)" >&2; exit 1; }
+    if [ "$tool" = tshark ]; then
+        # follow the growing pcap; decode the CXL2 virtual bus and DLT
+        lua=()
+        [ -f "$HOME/.local/lib/wireshark/plugins/canxl.lua" ] || lua=(-X lua_script:"$LUA")
+        tail -c +1 -f "$PCAP" | exec tshark -l -r - "${lua[@]}" \
+            -d tcp.port==3490,dlt -Y "${CANXL_FILTER:-cxlvbus || dlt}" "$@"
+    else
+        tail -c +1 -f "$PCAP" | exec termshark -i - "$@"
+    fi ;;
+dlt-viewer)
+    maybe_docker dlt-viewer -- dlt-viewer "$@"
+    proj=$(mktemp -d)/canxl.dlp
+    sed "s/@QNX_IP@/$QNX/" "$ROOT/tools/dlt/canxl.dlp.in" > "$proj"
+    exec dlt-viewer -p "$proj" "$@" ;;
+dlt-receive)
+    maybe_docker dlt-receive -- dlt-receive "$@"
+    exec dlt-receive -a "$@" "$QNX" ;;
+lab)
+    lab "$@" ;;
+ssh)
+    exec ssh -i "$ROOT/image/ssh/id_ed25519" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+        -o LogLevel=ERROR "root@$QNX" "$@" ;;
+shell)
+    in_container || run_in_docker shell "$@"
+    exec bash "$@" ;;
+help|-h|--help)
+    sed -n '2,20p' "$0" ;;
+*)
+    echo "unknown command '$cmd'" >&2
+    sed -n '2,20p' "$0" >&2
+    exit 1 ;;
+esac

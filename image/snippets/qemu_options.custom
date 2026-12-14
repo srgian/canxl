@@ -1,0 +1,1 @@
+-object filter-dump,id=canxlcap,netdev=net0,file=output/canxl.pcap,maxlen=4096

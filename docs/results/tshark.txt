@@ -1,0 +1,49 @@
+# tshark -r docs/results/sample.pcap (Wireshark 4.6.4, canxl Lua dissector)
+# protocol hierarchy
+frame                                    frames:3154 bytes:818664
+  eth                                    frames:3154 bytes:818664
+    ip                                   frames:3154 bytes:818664
+      udp                                frames:1546 bytes:246181
+        cxlvbus                          frames:1546 bytes:246181
+      data                               frames:87 bytes:131718
+      tcp                                frames:1518 bytes:440493
+        dlt                              frames:1306 bytes:421108
+          dlt                            frames:5 bytes:78774
+      icmp                               frames:3 bytes:272
+  (deeper dlt levels: several DLT messages in one TCP segment)
+
+# first packets of each kind: virtual bus frames (CC, FD, XL) and DLT
+    1   0.000000 192.168.122.1 → 192.168.122.50 CANXL-VBUS 46 keepalive
+    2   1.601717 192.168.122.1 → 192.168.122.50 CANXL-VBUS 70 bus CC id=0x0 len=0
+    3   1.601994 192.168.122.1 → 192.168.122.50 CANXL-VBUS 78 bus CC id=0x7FF len=8
+    4   1.602010 192.168.122.1 → 192.168.122.50 CANXL-VBUS 74 bus CC id=0x1FFFFFFF len=4
+    5   1.602017 192.168.122.1 → 192.168.122.50 CANXL-VBUS 70 bus CC id=0x123 len=0
+    6   1.602024 192.168.122.1 → 192.168.122.50 CANXL-VBUS 82 bus FD id=0x456 len=12
+    7   1.602029 192.168.122.1 → 192.168.122.50 CANXL-VBUS 134 bus FD id=0x18FF00AA len=64
+    8   1.602035 192.168.122.1 → 192.168.122.50 CANXL-VBUS 71 bus XL prio=0x001 len=1 sdt=0x01 vcid=0
+    9   1.602042 192.168.122.1 → 192.168.122.50 CANXL-VBUS 1462 bus XL prio=0x2AA len=1392 sdt=0x03 vcid=7
+   10   1.602048 192.168.122.1 → 192.168.122.50 CANXL-VBUS 1463 bus XL prio=0x7FF len=1393 sdt=0x05 vcid=255
+ 1315   9.622237 192.168.122.50 → 192.168.122.1 DLT 177 DLT: dlt-lite up: TCP 3490, ingest udp 127.0.0.1:3491, file /data/var/log/canxl.dlt
+ 1317   9.622316 192.168.122.50 → 192.168.122.1 DLT 168 DLT: CXLD started (pid 5296148): CAN CC/FD/XL resource manager /dev/canxlN
+ 1319   9.622411 192.168.122.50 → 192.168.122.1 DLT 165 DLT: canxl0 vcan-udp: listening on UDP port 29536, rcvbuf 8388608
+ 1320   9.622440 192.168.122.50 → 192.168.122.1 DLT 141 DLT: canxl0 sic-xl: transceiver -> normal
+
+# one CAN XL 2048-byte frame on the virtual bus (UDP, reassembled from IPv4 fragments), detail
+canxl virtual CAN bus
+    Magic: CXL2
+    CAN CC/FD/XL frame (canxl project wire format): bus XL prio=0x100 len=2048 sdt=0x01 vcid=1
+        Type: XL (2)
+        Flags: 0x00
+            .... ...0 = Extended id: False
+            .... ..0. = RTR: False
+            .... .0.. = BRS: False
+            .... 0... = ESI: False
+            ...0 .... = XL SEC: False
+        Identifier / priority: 0x00000100
+        XL SDU type: Content-based Addressing (0x01)
+        XL VCID: 1
+        XL acceptance field: 0x0000cafe
+        Timestamp (ns): 0
+        Length: 2048
+        Data […]: 000d1a2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b788592
+

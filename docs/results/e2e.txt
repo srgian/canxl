@@ -1,0 +1,13 @@
+[PASS] dev-canxl resource manager: device info via devctl (0.1s) backend vcan-udp, transceiver sic-xl, CC/FD/XL, 3 client sessions
+[PASS] host -> QNX consumer: CC/FD/XL boundary frames bit-exact (XL up to 2048 B) (1.5s) 10 frames: CC 0/8 B, EFF, RTR, FD 12/64 B BRS/ESI, XL 1/1392/1393/2048 B SDT/VCID/AF/SEC
+[PASS] host -> QNX consumer: 200 random frames in order, bit-exact (1.5s) 200 frames (29503 bytes) identical and in order
+[PASS] burst: frames delivered to a QNX consumer without loss (1.6s) 1000 frames in 0.11s (9142 fr/s, 2046 kB/s), 0 lost
+[PASS] QNX can-consumer: acceptance filters on type + VCID and on id/mask (3.0s) XL vcid=2: 3/3 frames, others filtered; id 0x140/0x7F0: 0x145 + 0x14A, 0x13F filtered
+[PASS] QNX can-send -> virtual bus -> host, and local delivery to QNX consumers (1.9s) XL 600 B, FD 12 B, CC EFF received on the host and by a local consumer (marked <local>)
+[PASS] DLT: QNX logs, latency reports and live frame trace on TCP 3490 (1.7s) 512 history messages (CAPP, CONS, CRT, CXLD, DLTL); CC/FD/XL traced live by the real-time consumer, latency 78.9 / 78.1 / 54.7 us
+[PASS] real-time: priorities and latency reports of the two consumers (1.3s) rt 30f: 61 frames/s, p50 9 us, p99 78 us; app 10r: 61 frames/s, p50 36 us, p99 325 us
+[PASS] driver statistics via devctl (0.1s) rx CC 730, FD 386, XL 407, 0 dropped by slow sessions
+[PASS] capture: QEMU pcap decodes the virtual bus and DLT (2.3s) 181 packets: XL 1800 B virtual bus frame (reassembled) + 152 DLT packets decoded
+[PASS] fault recovery: SLM restarts a killed consumer / driver; consumers reattach (1.2s) rt consumer killed -> restarted by SLM (pid 5337104->5951504), frames again after 24 ms; dev-canxl killed -> restarted by SLM (pid 5296148->6119444), consumers kept running and reattached to /dev/canxl0 (driver restarted, 0 ms after the loss was detected); frames again after 88 ms
+
+11/11 passed

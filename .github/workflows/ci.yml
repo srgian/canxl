@@ -1,0 +1,80 @@
+# CI for the parts that do not need the (licensed) QNX SDP:
+#   portable C code (unit tests, sanitizers, static analysis, fuzzing), the Python host
+#   tools, shell scripts, and the host-tools Docker image (tshark, dlt-viewer, QEMU).
+# The QNX binaries and image are built with qcc/mkqnximage from QNX SDP 8.0, which cannot be
+# installed on a public runner; see docs/results/ for the outputs of the QNX runs.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  c-checks:
+    name: C unit tests, sanitizers, static analysis
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cppcheck clang gcc make
+      - name: Unit tests (gcc)
+        run: make hosttest
+      - name: cppcheck, gcc -fanalyzer, unit tests with ASan + UBSan
+        run: tools/static-analysis.sh
+
+  fuzz:
+    name: libFuzzer (ASan + UBSan)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang
+      - name: Fuzz the frame decoder and the virtual bus datagram parser (60 s each)
+        run: tests/fuzz/run.sh 60
+      - name: Keep crash reproducers
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashes
+          path: build/fuzz/crash-*
+
+  python:
+    name: Python host tools
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Byte-compile all host tools
+        run: python -m compileall -q host tests
+      - name: Unit tests (frames, SocketCAN mapping, DLT, pcap decoder, latency reports)
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Shell scripts parse
+        run: |
+          for f in host/canxl-tools docker/*.sh image/*.sh tools/*.sh tests/fuzz/run.sh; do bash -n "$f"; done
+          for f in image/files/*.sh; do sh -n "$f"; done
+
+  docker:
+    name: Host-tools image (tshark, dlt-viewer, QEMU)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build docker/Dockerfile
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          tags: canxl-host:ci
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the tools in the image
+        run: |
+          docker run --rm --entrypoint bash canxl-host:ci -c '
+            set -e
+            tshark -v | head -1
+            command -v termshark dlt-viewer dlt-receive dlt-convert qemu-system-x86_64
+            python3 -c "import textual; print(\"textual\", textual.__version__)"'

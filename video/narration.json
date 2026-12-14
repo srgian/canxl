@@ -1,0 +1,62 @@
+[
+ {
+  "id": "title",
+  "text": "CAN XL is the next generation of CAN, with frames up to 2 KB, but QNX has no CAN XL support. So we built a real-time CAN XL stack on QNX 8.0, with local consumers that measure how fast every frame reaches an application.",
+  "speech": "Can X L is the next generation of can, with frames up to two kilobytes. But Q N X has no can X L support. So we built a real-time can X L stack on Q N X eight, with local consumers that measure how fast every frame reaches an application."
+ },
+ {
+  "id": "qnx",
+  "text": "This is QNX 8.0 in QEMU with KVM. dev-canxl is our resource manager at /dev/canxl0. Two consumers read the same frames: one at real-time priority 30 FIFO, one at the default application priority 10. System Launch and Monitor supervises them all.",
+  "speech": "This is Q N X eight, in Q emu with K V M. Dev can X L is our resource manager. Two consumers read the same frames. One at real-time priority thirty, fife-oh, and one at the default application priority, ten. System Launch and Monitor supervises them all."
+ },
+ {
+  "id": "dashboard",
+  "text": "We switch on a generator: random classic CAN, CAN FD and CAN XL frames go onto the bus. Each consumer measures, inside QNX, the time from the driver's receive timestamp to its read call. Both are in microseconds.",
+  "speech": "We switch on a generator. Random classic can, can F D, and can X L frames go onto the bus. Each consumer measures, inside Q N X, the time from the driver's receive timestamp to its read call. Both are in microseconds."
+ },
+ {
+  "id": "load",
+  "text": "Now we load every CPU with busy threads at normal application priority. The consumer at that same priority falls behind: its p99 climbs into milliseconds. The real-time consumer doesn't notice, because QNX preempts the load whenever a frame arrives.",
+  "speech": "Now we load every C P U with busy threads, at normal application priority. The consumer at that same priority falls behind. Its ninety ninth percentile climbs into milliseconds. The real-time consumer doesn't notice, because Q N X preempts the load whenever a frame arrives."
+ },
+ {
+  "id": "send",
+  "text": "Frames can be composed by hand too, like this 2048-byte CAN XL frame.",
+  "speech": "Frames can be composed by hand too, like this two thousand and forty eight byte can X L frame."
+ },
+ {
+  "id": "packets",
+  "text": "QEMU captures the VM's Ethernet, so we get Wireshark-style decoding with no capture privileges, down to every field of the CAN XL frame.",
+  "speech": "Q emu captures the virtual machine's Ethernet, so we get Wireshark style decoding, with no capture privileges, down to every field of the can X L frame."
+ },
+ {
+  "id": "dlt",
+  "text": "QNX streams DLT logs, latency reports and a frame trace to the standard COVESA DLT Viewer, live.",
+  "speech": "Q N X streams D L T logs, latency reports, and a frame trace, to the standard COVESA D L T viewer, live."
+ },
+ {
+  "id": "e2e",
+  "text": "Eleven end-to-end checks pass, from bit-exact 2 KB frames and filters to latency reports and crash recovery.",
+  "speech": "Eleven end to end checks pass. From bit exact two kilobyte frames and filters, to latency reports and crash recovery."
+ },
+ {
+  "id": "latency",
+  "text": "The benchmark: under full CPU load, the app-priority consumer gets its frames up to 4 seconds late. The real-time consumer gets every frame with p99 21 µs. Even when low-priority clients flood the driver, priority inheritance keeps it at 29 µs.",
+  "speech": "The benchmark. Under full C P U load, the app priority consumer gets its frames up to four seconds late. The real-time consumer gets every frame, with a ninety ninth percentile of twenty one microseconds. And when low priority clients flood the driver, priority inheritance keeps it at twenty nine."
+ },
+ {
+  "id": "kill",
+  "text": "If the driver crashes, System Launch and Monitor restarts it, both consumers reattach, and frames flow again within a tenth of a second.",
+  "speech": "And if the driver crashes, System Launch and Monitor restarts it. Both consumers reattach, and frames flow again within a tenth of a second."
+ },
+ {
+  "id": "end",
+  "text": "Real hardware plugs in behind one driver interface. Next: a Raspberry Pi 5, CAN FD now, CAN XL when controllers arrive, and a CAN XL bus tap for test engineers.",
+  "speech": "Real hardware plugs in behind one driver interface. Next is a Raspberry Pi five. Can F D now, can X L when controllers arrive, and a can X L bus tap for test engineers."
+ },
+ {
+  "id": "build",
+  "text": "To try it: install QNX SDP 8.0 from QNX Everywhere and run make image; one command boots it with every tool in Docker. All open source.",
+  "speech": "To try it, install Q N X S D P eight from Q N X Everywhere, and run make image. One command boots it, with every tool, in Docker. It's all open source. Thanks for watching!"
+ }
+]

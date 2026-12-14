@@ -1,0 +1,21 @@
+# make hosttest
+48 checks, 0 failures
+
+# python3 -m unittest discover -s tests -p 'test_*.py' -v
+test_decode_verbose (test_host.Dlt.test_decode_verbose) ... ok
+test_lat_report (test_host.Dlt.test_lat_report) ... ok
+test_resync_after_partial_message (test_host.Dlt.test_resync_after_partial_message)
+A stream that starts in the middle of a message (e.g. after a reconnect) must not raise. ... ok
+test_skip_backlog (test_host.Pcap.test_skip_backlog)
+A large unread capture is skipped by seeking; the last `keep` packets are still decoded. ... ok
+test_vbus_and_reassembly (test_host.Pcap.test_vbus_and_reassembly) ... ok
+test_mapping_round_trip (test_host.SocketCan.test_mapping_round_trip) ... ok
+test_rejects_bad_lengths (test_host.WireFormat.test_rejects_bad_lengths) ... ok
+test_round_trip_all_types (test_host.WireFormat.test_round_trip_all_types) ... ok
+test_v2_layout (test_host.WireFormat.test_v2_layout) ... ok
+test_validation (test_host.WireFormat.test_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.003s
+
+OK

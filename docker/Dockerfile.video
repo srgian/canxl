@@ -1,0 +1,25 @@
+# Demo-video studio on top of the host-tools image: a virtual X display recorded by ffmpeg,
+# a real terminal driven by xdotool, and offline text-to-speech (Piper) for the narration.
+#
+#   docker build -f docker/Dockerfile.video -t canxl-video .      (after docker/build.sh)
+#   video/make-video.sh                                            (records, narrates, mixes)
+FROM canxl-host:latest
+
+USER root
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        xvfb xdotool x11-utils wmctrl openbox xfce4-terminal dbus-x11 \
+        ffmpeg fonts-jetbrains-mono fonts-dejavu-core python3-pil curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Piper TTS (MIT-licensed standalone build with onnxruntime and espeak-ng data).
+ARG PIPER_URL=https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz
+RUN curl -fsSL "$PIPER_URL" | tar -xz -C /opt && ln -s /opt/piper/piper /usr/local/bin/piper
+
+# Voice trained on LJSpeech, a public-domain dataset, so the narration has no licence strings attached.
+ARG VOICE=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/high
+RUN mkdir -p /opt/piper-voices && cd /opt/piper-voices \
+    && curl -fsSLO "$VOICE/en_US-ljspeech-high.onnx" \
+    && curl -fsSLO "$VOICE/en_US-ljspeech-high.onnx.json" \
+    && curl -fsSL "$VOICE/MODEL_CARD" -o MODEL_CARD.en_US-ljspeech-high
+
+ENTRYPOINT []

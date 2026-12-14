@@ -1,0 +1,7 @@
+# Code-quality image: clang + libFuzzer + sanitizers, cppcheck, gcc -fanalyzer.
+# Used by tests/fuzz/run.sh, tools/static-analysis.sh and the GitHub Actions workflow.
+FROM ubuntu:26.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        clang libclang-rt-dev llvm gcc make cppcheck python3 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*

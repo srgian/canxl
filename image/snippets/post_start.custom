@@ -1,0 +1,2 @@
+# without SLM (mkqnximage --slm=no) the stack is started from here
+[ -e /dev/slm ] || /system/etc/startup/canxl-start.sh

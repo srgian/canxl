@@ -1,0 +1,35 @@
+  /* canxl: the CAN XL stack, supervised by SLM (System Launch and Monitor).
+     SLM starts the components in dependency order and restarts a component that
+     dies (repair restart); 'slmctl' controls them at run time. */
+  <SLM:component name="canxl-dlt">
+    <SLM:depend>network-init</SLM:depend>
+    <SLM:command>/system/etc/startup/canxl-run.sh</SLM:command>
+    <SLM:args>dlt-lite</SLM:args>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+
+  <SLM:component name="canxl-dev">
+    <SLM:depend>canxl-dlt</SLM:depend>
+    <SLM:command>/system/etc/startup/canxl-run.sh</SLM:command>
+    <SLM:args>dev-canxl</SLM:args>
+    <SLM:waitfor wait="pathname">/dev/canxl0</SLM:waitfor>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+
+  /* Two local consumers measure the latency of every CAN frame (driver RX -> read() in the
+     application), one at a real-time priority and one at the normal application priority.
+     Stateless dependency: they start after the driver but are not restarted with it -
+     each one notices a driver restart and reattaches to /dev/canxl0 by itself. */
+  <SLM:component name="canxl-rt">
+    <SLM:depend state="stateless">canxl-dev</SLM:depend>
+    <SLM:command>/system/etc/startup/canxl-run.sh</SLM:command>
+    <SLM:args>consumer-rt</SLM:args>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+
+  <SLM:component name="canxl-app">
+    <SLM:depend state="stateless">canxl-dev</SLM:depend>
+    <SLM:command>/system/etc/startup/canxl-run.sh</SLM:command>
+    <SLM:args>consumer-app</SLM:args>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>

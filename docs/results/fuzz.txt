@@ -1,0 +1,5 @@
+# tests/fuzz/run.sh 300  (libFuzzer, clang 21.1.8, -fsanitize=fuzzer,address,undefined, 5 minutes per target)
+
+target                    execs     exec/s      cov result
+fuzz_wire             175239657     582191       41 ok
+fuzz_vbus             317579037    1055079       59 ok

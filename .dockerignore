@@ -1,0 +1,5 @@
+image/vm/
+build/
+.git/
+**/__pycache__/
+image/ssh/

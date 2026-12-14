@@ -1,0 +1,7 @@
+# tools/static-analysis.sh
+== cppcheck 2.19.0
+cppcheck: no findings
+== gcc 15.2.0 -fanalyzer (portable sources)
+gcc -fanalyzer: no findings
+== unit tests with ASan + UBSan (clang 21.1.8)
+48 checks, 0 failures

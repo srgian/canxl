@@ -1,0 +1,7 @@
+[perms=0755] bin/dev-canxl=@BUILD@/dev-canxl
+[perms=0755] bin/can-consumer=@BUILD@/can-consumer
+[perms=0755] bin/can-send=@BUILD@/can-send
+[perms=0755] etc/startup/canxl-start.sh=@ROOT@/image/files/canxl-start.sh
+[perms=0755] bin/dlt-lite=@BUILD@/dlt-lite
+[perms=0755] bin/cxl-load=@BUILD@/cxl-load
+[perms=0755] etc/startup/canxl-run.sh=@ROOT@/image/files/canxl-run.sh

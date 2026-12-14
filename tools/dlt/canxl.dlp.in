@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dltproject>
+    <ecu>
+        <id>QCXL</id>
+        <description>QNX 8.0 CAN XL stack (QEMU)</description>
+        <interface>0</interface>
+        <hostname>@QNX_IP@</hostname>
+        <mcinterface></mcinterface>
+        <mcIP></mcIP>
+        <ipport>3490</ipport>
+        <udpport>3490</udpport>
+        <port></port>
+        <baudrate>115200</baudrate>
+        <sendserialheadertcp>0</sendserialheadertcp>
+        <sendserialheaderserial>1</sendserialheaderserial>
+        <synctoserialheadertcp>0</synctoserialheadertcp>
+        <synctoserialheaderserial>1</synctoserialheaderserial>
+        <loglevel>4</loglevel>
+        <tracestatus>0</tracestatus>
+        <verbosemode>1</verbosemode>
+        <timingpackets>0</timingpackets>
+        <sendgetloginfo>0</sendgetloginfo>
+        <sendDefaultLogLevel>0</sendDefaultLogLevel>
+        <sendGetSoftwareVersion>0</sendGetSoftwareVersion>
+        <updatedata>0</updatedata>
+        <multicast>0</multicast>
+        <autoReconnect>1</autoReconnect>
+        <autoReconnectTimeout>2</autoReconnectTimeout>
+        <writeDLTv2StorageHeader>0</writeDLTv2StorageHeader>
+        <application>
+            <id>DLTL</id>
+            <description>dlt-lite collector</description>
+            <context>
+                <id>MAIN</id>
+                <description>collector status</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+        </application>
+        <application>
+            <id>CXLD</id>
+            <description>dev-canxl resource manager /dev/canxl0</description>
+            <context>
+                <id>INIT</id>
+                <description>startup</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+            <context>
+                <id>DRV</id>
+                <description>driver / transceiver / bus state</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+        </application>
+        <application>
+            <id>CRT</id>
+            <description>can-consumer rt: real-time (30f) latency probe</description>
+            <context>
+                <id>INIT</id>
+                <description>startup</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+            <context>
+                <id>MAIN</id>
+                <description>lifecycle, driver loss and reattach</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+            <context>
+                <id>LAT</id>
+                <description>latency report every second (driver RX to read)</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+            <context>
+                <id>FRM</id>
+                <description>frame trace with latency (rate limited)</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+        </application>
+        <application>
+            <id>CAPP</id>
+            <description>can-consumer app: application-priority (10r) latency probe</description>
+            <context>
+                <id>INIT</id>
+                <description>startup</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+            <context>
+                <id>MAIN</id>
+                <description>lifecycle, driver loss and reattach</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+            <context>
+                <id>LAT</id>
+                <description>latency report every second (driver RX to read)</description>
+                <loglevel>-1</loglevel>
+                <tracestatus>-1</tracestatus>
+            </context>
+        </application>
+    </ecu>
+</dltproject>
